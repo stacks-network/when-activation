@@ -1,177 +1,98 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>When Block?</title>
-    <link rel="stylesheet" href="../styles.css" />
-    <style>
-      .input-section {
-        margin: 1.5rem 0;
+---
+layout: card
+title: When Block?
+uses_chain_data: true
+---
+    <section>
+      <h1>When Block?</h1>
+      <p>Estimate when a Bitcoin block height will arrive.</p>
+      <form id="form">
+        <label for="block-input">Target block height</label>
+        <input type="number" id="block-input" min="1" placeholder="e.g. 900000" />
+        <button id="check-btn">Check</button>
+      </form>
+    </section>
+
+    <section id="loading" hidden><p>Reading the Bitcoin tip…</p></section>
+    <section id="error" hidden><p class="error" id="error_text"></p></section>
+
+    <section id="main" hidden>
+      <h2>Estimated arrival time</h2>
+      <div class="big" id="expected_date"></div>
+      <p id="lookback"></p>
+    </section>
+
+    <section id="details" hidden>
+      <ul class="rows">
+        <li class="row"><span class="label">Target block height</span><span class="value" id="block_target"></span></li>
+        <li class="row"><span class="label">Current block</span><span class="value" id="current_block"></span></li>
+        <li class="row"><span class="label">Blocks away</span><span class="value" id="blocks_to_go"></span></li>
+        <li class="row"><span class="label">Measured block time</span><span class="value" id="avg_block"></span></li>
+      </ul>
+    </section>
+
+  <script src="../assets/estimate.js"></script>
+  <script>
+    const el = (id) => document.getElementById(id);
+    const SECTIONS = ["loading", "error", "main", "details"];
+    const show = (...names) => SECTIONS.forEach((s) => el(s).hidden = !names.includes(s));
+
+    function fail(text) {
+      el("error_text").textContent = text;
+      show("error");
+    }
+
+    let latest = 0;   // only the most recent request may render
+
+    async function checkBlock(targetHeight) {
+      const mine = ++latest;
+      if (!Number.isInteger(targetHeight) || targetHeight <= 0) {
+        return fail("Please enter a valid block height.");
       }
-      #block-input {
-        font-size: 1.2rem;
-        padding: 0.5rem;
-        width: 150px;
-        text-align: center;
+      show("loading");
+
+      let tip, est = null;
+      try {
+        tip = await BTC.getTip();
+        if (tip.height < targetHeight) est = await BTC.estimate(tip, targetHeight);
+      } catch (e) {
+        if (mine === latest) fail("Failed to fetch blockchain data.");
+        return;
       }
-      #check-btn {
-        font-size: 1.2rem;
-        padding: 0.5rem 1rem;
-        margin-left: 0.5rem;
-        cursor: pointer;
+      if (mine !== latest) return;
+
+      el("block_target").textContent = BTC.int(targetHeight);
+      el("current_block").textContent = BTC.int(tip.height);
+
+      if (est === null) {
+        el("expected_date").textContent = "Already reached!";
+        el("lookback").textContent = "";
+        el("blocks_to_go").textContent = "0";
+        el("avg_block").textContent = "N/A";
+      } else {
+        const hoursAgo = BTC.hours(tip.time - est.lookbackTime);
+        el("expected_date").textContent = BTC.when(est.eta);
+        el("lookback").textContent =
+          `That many blocks ago was height ${BTC.int(est.lookbackHeight)}, ` +
+          `which occurred at ${BTC.when(est.lookbackTime)}, ${hoursAgo} hours ago.`;
+        el("blocks_to_go").textContent = BTC.int(est.remaining);
+        el("avg_block").textContent = (est.perBlockMs / 60000).toFixed(2) + " min";
       }
-      #error {
-        color: #c00;
-        margin-top: 1rem;
-      }
-    </style>
-  </head>
-  <body>
-    <h1>When Block?</h1>
-    <div class="input-section">
-      <label for="block-input">Target block height:</label>
-      <input type="number" id="block-input" placeholder="e.g. 900000" />
-      <button id="check-btn">Check</button>
-    </div>
-    <div id="error" hidden></div>
-    <div id="main" hidden>
-      <p>Target block height: <span id="block_target"></span>.</p>
-      <p>Current block is: <span id="current_block"></span>.</p>
-      <p>
-        Estimated arrival time:
-        <span id="expected_date"></span>.
-      </p>
-      <p></p>
-      <p>The target block is <span id="blocks_to_go"></span> blocks away.</p>
-      <p></p>
-      <p>
-        That many blocks ago was height = <span id="used_block"></span>, which
-        occurred at <span id="used_block_time"></span>,
-        <span id="time_ago"></span> hours ago.
-      </p>
-    </div>
-    <script>
-      async function checkBlock(targetHeight) {
-        const mainDiv = document.getElementById("main");
-        const errorDiv = document.getElementById("error");
+      show("main", "details");
+    }
 
-        const mainEndpoint = "https://api.blockcypher.com/v1/btc/main";
+    el("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      checkBlock(parseInt(el("block-input").value, 10));
+    });
 
-        mainDiv.setAttribute("hidden", "");
-        errorDiv.setAttribute("hidden", "");
-
-        if (isNaN(targetHeight) || targetHeight <= 0) {
-          errorDiv.innerText = "Please enter a valid block height.";
-          errorDiv.removeAttribute("hidden");
-          return;
-        }
-
-        let response;
-        try {
-          response = await (await fetch(mainEndpoint)).json();
-        } catch (e) {
-          errorDiv.innerText = "Failed to fetch blockchain data.";
-          errorDiv.removeAttribute("hidden");
-          return;
-        }
-        const currentHeight = response.height;
-        const currentDate = new Date(response.time);
-
-        document.getElementById("block_target").innerText = targetHeight;
-
-        if (currentHeight >= targetHeight) {
-          document.getElementById("current_block").innerText = currentHeight;
-          document.getElementById("expected_date").innerHTML =
-            "<b>Already reached!</b>";
-          document.getElementById("blocks_to_go").innerText = 0;
-          document.getElementById("used_block").innerText = "N/A";
-          document.getElementById("used_block_time").innerText = "N/A";
-          document.getElementById("time_ago").innerText = "N/A";
-          mainDiv.removeAttribute("hidden");
-        } else {
-          const blocksToGo = targetHeight - currentHeight;
-
-          let approximationHeight = Math.max(1, currentHeight - blocksToGo);
-          let prior;
-          try {
-            prior = await (
-              await fetch(
-                `${mainEndpoint}/blocks/${approximationHeight}?txstart=1&limit=1`
-              )
-            ).json();
-          } catch (e) {
-            errorDiv.innerText = "Failed to fetch blockchain data.";
-            errorDiv.removeAttribute("hidden");
-            return;
-          }
-          const priorDate = new Date(prior.time);
-
-          let secondApproximationHeight = Math.max(1, currentHeight - 4 * blocksToGo);
-          let secondPrior;
-          try {
-            secondPrior = await (
-              await fetch(
-                `${mainEndpoint}/blocks/${secondApproximationHeight}?txstart=1&limit=1`
-              )
-            ).json();
-          } catch (e) {
-            errorDiv.innerText = "Failed to fetch blockchain data.";
-            errorDiv.removeAttribute("hidden");
-            return;
-          }
-          const secondPriorDate = new Date(secondPrior.time);
-
-          const secondsDelta = currentDate - priorDate;
-          const secondSecondsDelta = (currentDate - secondPriorDate) / 4;
-          const expectedSecondsDelta = (secondsDelta + secondSecondsDelta) / 2;
-
-          const expectedDate = new Date(
-            currentDate.getTime() + expectedSecondsDelta
-          );
-
-          document.getElementById("current_block").innerText = currentHeight;
-          document.getElementById("expected_date").innerText = expectedDate;
-          document.getElementById("blocks_to_go").innerText = blocksToGo;
-          document.getElementById("used_block").innerText = approximationHeight;
-          document.getElementById("used_block_time").innerText = priorDate;
-          document.getElementById("time_ago").innerText =
-            Math.floor(secondsDelta / 3600.0 / 10) / 100.0;
-
-          mainDiv.removeAttribute("hidden");
-        }
-      }
-
-      // Handle button click
-      document.getElementById("check-btn").addEventListener("click", () => {
-        const targetHeight = parseInt(
-          document.getElementById("block-input").value,
-          10
-        );
-        checkBlock(targetHeight);
-      });
-
-      // Handle Enter key
-      document
-        .getElementById("block-input")
-        .addEventListener("keypress", (e) => {
-          if (e.key === "Enter") {
-            const targetHeight = parseInt(
-              document.getElementById("block-input").value,
-              10
-            );
-            checkBlock(targetHeight);
-          }
-        });
-
-      // Check for URL parameter on load
-      const urlParams = new URLSearchParams(window.location.search);
-      const heightParam = urlParams.get("block");
-      if (heightParam) {
-        const targetHeight = parseInt(heightParam, 10);
-        document.getElementById("block-input").value = targetHeight;
-        checkBlock(targetHeight);
-      }
-    </script>
-  </body>
-</html>
+    // ?block=<height> runs the estimate on load. ?height= is accepted too: it is
+    // what block.html took before it became a redirect to this page.
+    const params = new URLSearchParams(location.search);
+    const param = params.get("block") ?? params.get("height");
+    if (param) {
+      const targetHeight = parseInt(param, 10);
+      if (Number.isInteger(targetHeight)) el("block-input").value = targetHeight;
+      checkBlock(targetHeight);
+    }
+  </script>

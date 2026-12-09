@@ -10,9 +10,8 @@ reached from recent Bitcoin block times. Published at
 | Page | What it does |
 | --- | --- |
 | [Epoch countdowns](https://stacks-network.github.io/when-activation/epochs/) | Lists the countdown page for every epoch from 2.05 to [4.1](https://stacks-network.github.io/when-activation/4.1/), newest first. Each is served at `/<epoch>/`. |
-| [When Block?](https://stacks-network.github.io/when-activation/when-block/) | Estimates when any Bitcoin block height will arrive. Enter the height in the form, or pass it as `?block=<height>`. |
-| [block.html](https://stacks-network.github.io/when-activation/block.html?height=979500) | The same estimate without the form. The height is required, as `?height=<height>`. |
-| [When Rewards?](https://stacks-network.github.io/when-activation/rewards/) | Shows the current PoX reward cycle, the block where the next cycle starts, the block by which stackers must lock, and the hours left assuming 11-minute blocks. |
+| [When Block?](https://stacks-network.github.io/when-activation/when-block/) | Estimates when any Bitcoin block height will arrive. Enter the height in the form, or pass it as `?block=<height>`. The old `block.html?height=<height>` links redirect here. |
+| [When Rewards?](https://stacks-network.github.io/when-activation/rewards/) | Shows the current PoX reward cycle, the block where the next cycle starts, the block by which stackers must lock, and an estimate of the time left to do so. |
 
 The [front page](https://stacks-network.github.io/when-activation/) links to
 the three newest epochs and to the pages above.
