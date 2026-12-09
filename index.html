@@ -1,29 +1,152 @@
-<script>
-   const START_HEIGHT = 666050;
-   const REWARD_CYCLE_LENGTH = 2100;
-   const PREPARE_PHASE_LENGTH = 100;
-   function main() {
-      fetch("https://api.blockcypher.com/v1/btc/main")
-        .then(resp => resp.json())
-        .then(result => {
-          let height = result.height;
-          let current_cycle = Math.floor((height - START_HEIGHT) / REWARD_CYCLE_LENGTH);
-          let next_cycle_start = (REWARD_CYCLE_LENGTH * (current_cycle + 1)) + START_HEIGHT;
-          let next_cycle_prep_start = next_cycle_start - PREPARE_PHASE_LENGTH;
-          let time_left = parseFloat(11 * (next_cycle_prep_start - height) / 60).toFixed(2);
-          document.getElementById("height").innerHTML = `<b>${height}<b>`;
-          document.getElementById("cycle_number").innerHTML = `<b>${current_cycle}<b>`;
-          document.getElementById("next_reward").innerHTML = `<b>${next_cycle_start}<b>`;
-          document.getElementById("next_prepare").innerHTML = `<b>${next_cycle_prep_start}<b>`;
-          document.getElementById("time_left").innerHTML = `<b>${time_left}<b>`;
+---
+layout: null
+title: Stacks timing pages
+---
+{%- comment -%}
+  Site front page: the three newest epoch countdowns plus the other tools.
+  Epochs are ordered by height as a number (zero-padded sort key), the same
+  way as epochs/index.html.
+{%- endcomment -%}
+{%- assign keys = "" -%}
+{%- for e in site.epochs -%}
+  {%- assign key = e.height | plus: 0 | prepend: "000000000000" | slice: -12, 12 -%}
+  {%- assign keys = keys | append: key | append: ":" | append: forloop.index0 | append: "," -%}
+{%- endfor -%}
+{%- assign keys = keys | split: "," | sort | reverse -%}
+<!DOCTYPE html>
+<html lang="en">
 
-       })
-   }
-   main();
-</script>
-<h1>When Rewards?</h1>
-<p>Current block is <span id="height"></span></p>
-<p>Current cycle is <span id="cycle_number"></span></p>
-<p>Next cycle begins paying rewards at block <span id="next_reward"></span></p>
-<p>Eligible stackers must lock at least before block <span id="next_prepare"></span></p>
-<p>If BTC blocks are ~11 minutes, you must stack within <span id="time_left"></span> hours</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page.title }}</title>
+
+  <script>
+    // Follow the OS theme; the design tokens key dark mode off [data-theme].
+    (() => {
+      const q = matchMedia("(prefers-color-scheme: dark)");
+      const apply = () => document.documentElement.dataset.theme = q.matches ? "dark" : "light";
+      apply();
+      q.addEventListener("change", apply);
+    })();
+  </script>
+
+  <link rel="preload" href="assets/fonts/matter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/tokens.css" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 56px 24px;
+      background: var(--surface-fifth);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 64px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-secondary);
+      font-family: var(--font-display);
+    }
+    header img { width: 20px; height: 20px; }
+    section { padding: 32px 40px; }
+    section + section { border-top: 1px solid var(--border-secondary); }
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: var(--fs-4xl);
+      font-weight: 400;
+    }
+    h2 {
+      margin: 0 0 4px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li + li { border-top: 1px solid var(--border-secondary); }
+    li a {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      color: inherit;
+      text-decoration: none;
+    }
+    li a:hover .name { color: var(--text-interactive-hover); text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--stacks-500); outline-offset: 2px; }
+    .name { font-size: var(--fs-xl); }
+    .meta { color: var(--text-secondary); font-size: var(--fs-xs); text-align: right; }
+    .mono { font-family: var(--font-mono); }
+    .more { display: inline-block; margin-top: 12px; color: var(--text-secondary); font-size: var(--fs-xs); }
+    .more:hover { color: var(--text-interactive-hover); }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <img src="assets/stx-glyph.svg" alt="" />
+      <span>Wen Stacks?</span>
+    </header>
+
+    <section>
+      <h1>Stacks timing pages</h1>
+      <p>Countdowns to Stacks epoch activations and reward cycles, estimated from recent Bitcoin block times.</p>
+    </section>
+
+    <section>
+      <h2>Latest epochs</h2>
+      <ul>
+        {%- for key in keys limit: 3 %}
+        {%- assign i = key | split: ":" | last | plus: 0 %}
+        {%- assign e = site.epochs[i] %}
+        <li>
+          <a href="{{ e.url | remove_first: "/" }}">
+            <span class="name">Epoch {{ e.epoch }}</span>
+            <span class="meta mono">Bitcoin block {{ e.height }}</span>
+          </a>
+        </li>
+        {%- endfor %}
+      </ul>
+      <a class="more" href="epochs/">All {{ site.epochs | size }} epochs</a>
+    </section>
+
+    <section>
+      <h2>Tools</h2>
+      <ul>
+        <li>
+          <a href="rewards/">
+            <span class="name">When Rewards?</span>
+            <span class="meta">Current PoX reward cycle and the deadline to stack for the next one</span>
+          </a>
+        </li>
+        <li>
+          <a href="when-block/">
+            <span class="name">When Block?</span>
+            <span class="meta">Estimate when any Bitcoin block height will arrive</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+
+</html>
