@@ -1,0 +1,153 @@
+{%- comment -%}
+  Shared shell for the small pages (front page, epoch list, When Rewards,
+  When Block): theme bridge, design tokens, one card with a header that links
+  home. The page supplies `title` and its body; epoch countdowns use
+  _layouts/epoch.html instead.
+
+  `root` is the relative path back to the site root ("" for /, "../" for
+  /epochs/), worked out from the page URL so that links and assets work both
+  at localhost:4000/ and under /when-activation/ on GitHub Pages.
+{%- endcomment -%}
+{%- assign depth = page.url | split: "/" | size -%}
+{%- assign root = "" -%}
+{%- for i in (2..depth) -%}{%- assign root = root | append: "../" -%}{%- endfor -%}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page.title }}</title>
+
+  <script>
+    // Follow the OS theme; the design tokens key dark mode off [data-theme].
+    (() => {
+      const q = matchMedia("(prefers-color-scheme: dark)");
+      const apply = () => document.documentElement.dataset.theme = q.matches ? "dark" : "light";
+      apply();
+      q.addEventListener("change", apply);
+    })();
+  </script>
+
+  <link rel="preload" href="{{ root }}assets/fonts/matter-regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="{{ root }}assets/tokens.css" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      padding: 56px 24px;
+      background: var(--surface-fifth);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    main > header {
+      height: 64px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-secondary);
+      font-family: var(--font-display);
+    }
+    main > header a {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      height: 100%;
+      color: inherit;
+      text-decoration: none;
+    }
+    main > header img { width: 20px; height: 20px; }
+    section { padding: 32px 40px; }
+    section + section { border-top: 1px solid var(--border-secondary); }
+    h1 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: var(--fs-4xl);
+      font-weight: 400;
+    }
+    h2 {
+      margin: 0 0 4px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
+    p + p { margin-top: 8px; }
+    :focus-visible { outline: 2px solid var(--stacks-500); outline-offset: 2px; }
+
+    /* Rows: a label on the left, a value or note on the right. .row goes on
+       the <li>, or on the <a> inside it when the whole row is one link. */
+    ul.rows { list-style: none; margin: 0; padding: 0; }
+    ul.rows li + li { border-top: 1px solid var(--border-secondary); }
+    .row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      color: inherit;
+      text-decoration: none;
+    }
+    a.name { color: inherit; }
+    a.row:hover .name, a.name:hover { color: var(--text-interactive-hover); text-decoration: underline; }
+    .name { font-size: var(--fs-xl); }
+    .label { color: var(--text-secondary); }
+    .value { font-family: var(--font-mono); text-align: right; }
+    .meta { color: var(--text-secondary); font-size: var(--fs-xs); text-align: right; }
+    .meta a { color: inherit; }
+    .meta a:hover, .more:hover { color: var(--text-interactive-hover); }
+    .mono { font-family: var(--font-mono); }
+    .more { display: inline-block; margin-top: 12px; color: var(--text-secondary); font-size: var(--fs-xs); }
+    .big { font-family: var(--font-display); font-size: var(--fs-4xl); line-height: 1.15; }
+    .error { color: var(--text-error); }
+
+    form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+    input[type="number"], button {
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-sm);
+      font: inherit;
+    }
+    input[type="number"] {
+      width: 180px;
+      background: var(--surface-primary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+    button {
+      background: var(--surface-invert);
+      color: var(--text-invert);
+      cursor: pointer;
+    }
+    .foot { max-width: 720px; margin: 16px auto 0; color: var(--text-tertiary); font-size: var(--fs-xs); text-align: center; }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <a href="{{ root | default: "./" }}">
+        <img src="{{ root }}assets/stx-glyph.svg" alt="" />
+        <span>Wen Stacks?</span>
+      </a>
+    </header>
+{{ content }}
+  </main>
+  {%- if page.uses_chain_data %}
+  <div class="foot">Block data from BlockCypher</div>
+  {%- endif %}
+</body>
+
+</html>
