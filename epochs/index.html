@@ -1,0 +1,93 @@
+---
+layout: null
+title: Stacks epoch countdowns
+---
+{%- comment -%}
+  Every page in the epochs collection, newest (greatest height) first.
+  Heights are compared as numbers: each entry gets a zero-padded sort key, so
+  the order holds even if a height is quoted in front matter or the heights
+  differ in digit count.
+{%- endcomment -%}
+{%- assign keys = "" -%}
+{%- for e in site.epochs -%}
+  {%- assign key = e.height | plus: 0 | prepend: "000000000000" | slice: -12, 12 -%}
+  {%- assign keys = keys | append: key | append: ":" | append: forloop.index0 | append: "," -%}
+{%- endfor -%}
+{%- assign keys = keys | split: "," | sort | reverse -%}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page.title }}</title>
+
+  <script>
+    // Follow the OS theme; the design tokens key dark mode off [data-theme].
+    (() => {
+      const q = matchMedia("(prefers-color-scheme: dark)");
+      const apply = () => document.documentElement.dataset.theme = q.matches ? "dark" : "light";
+      apply();
+      q.addEventListener("change", apply);
+    })();
+  </script>
+
+  <link rel="stylesheet" href="../assets/tokens.css" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 56px 24px;
+      background: var(--surface-fifth);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 40px;
+      background: var(--surface-tertiary);
+      border: 1px solid var(--border-primary);
+      border-radius: var(--radius-lg);
+    }
+    h1 {
+      margin: 0 0 24px;
+      font-family: var(--font-display);
+      font-size: var(--fs-4xl);
+      font-weight: 400;
+    }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border-secondary);
+    }
+    a { color: inherit; }
+    a:hover { color: var(--text-interactive-hover); }
+    :focus-visible { outline: 2px solid var(--stacks-500); outline-offset: 2px; }
+    .name { font-size: var(--fs-xl); }
+    .meta { color: var(--text-secondary); font-family: var(--font-mono); font-size: var(--fs-xs); }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>Stacks epoch countdowns</h1>
+    <ul>
+      {%- for key in keys %}
+      {%- assign i = key | split: ":" | last | plus: 0 %}
+      {%- assign e = site.epochs[i] %}
+      <li>
+        <a class="name" href="..{{ e.url }}">Epoch {{ e.epoch }}</a>
+        <span class="meta">Bitcoin block {{ e.height }} · <a href="{{ e.sip_url }}">SIP-{{ e.sip_number }}</a></span>
+      </li>
+      {%- endfor %}
+    </ul>
+  </main>
+</body>
+
+</html>
