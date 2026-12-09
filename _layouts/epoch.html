@@ -1,10 +1,41 @@
+{%- comment -%}
+  Countdown page for one Stacks epoch. Rendered once per file in _epochs/.
+
+  Front matter (see README, "Adding an epoch"):
+    epoch, height, sip_number, sip_url    required
+    prev_epoch, prev_height               optional override
+
+  The previous epoch (progress-bar origin, "Previous Epoch" tile) is the
+  collection entry with the greatest height below this one's. Heights are
+  compared as numbers, never by name, so 4.10 follows 4.2. The override exists
+  for the oldest entry, whose predecessor is not in the collection.
+
+  If a required value is missing, or no previous epoch can be found, the
+  include at the end of this block names a file that does not exist on purpose:
+  that fails the build instead of publishing a broken page.
+{%- endcomment -%}
+{%- assign height = page.height | plus: 0 -%}
+{%- assign prev_epoch = nil -%}
+{%- assign prev_height = 0 -%}
+{%- for e in site.epochs -%}
+  {%- assign h = e.height | plus: 0 -%}
+  {%- if h < height and h > prev_height -%}
+    {%- assign prev_height = h -%}
+    {%- assign prev_epoch = e.epoch -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if page.prev_epoch -%}{%- assign prev_epoch = page.prev_epoch -%}{%- endif -%}
+{%- if page.prev_height -%}{%- assign prev_height = page.prev_height | plus: 0 -%}{%- endif -%}
+{%- unless page.epoch and page.sip_number and page.sip_url and prev_epoch and height > 0 and prev_height > 0 and prev_height < height -%}
+  {%- include ERROR-epoch-front-matter-incomplete-see-README.html -%}
+{%- endunless -%}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wen 4.0 HardFork?</title>
+  <title>Wen {{ page.epoch }} HardFork?</title>
 
   <script>
     // Follow the OS theme. The design system keys dark mode off [data-theme], so it
@@ -381,9 +412,9 @@
     <header>
       <div class="brand">
         <img src="../assets/stx-glyph.svg" alt="" />
-        <span>Wen 4.0?</span>
+        <span>Wen {{ page.epoch }}?</span>
       </div>
-      <span class="epoch-label">Epoch 4.0</span>
+      <span class="epoch-label">Epoch {{ page.epoch }}</span>
     </header>
 
     <!-- ===== Loading ===== -->
@@ -427,7 +458,7 @@
           </div>
           <div class="actions">
             <a class="btn btn-primary" href="https://github.com/stacks-network/stacks-core/releases" rel="noreferrer">Release Notes</a>
-            <a class="btn btn-secondary" href="https://github.com/stacksgov/sips/blob/main/sips/sip-045/sip-045-pox-5-bitcoin-staking.md" rel="noreferrer">Read SIP-045</a>
+            <a class="btn btn-secondary" href="{{ page.sip_url }}" rel="noreferrer">Read SIP-{{ page.sip_number }}</a>
           </div>
         </div>
       </div>
@@ -441,8 +472,8 @@
           <div class="fill" id="fill"></div>
         </div>
         <div class="ends">
-          <span>epoch 3.4</span>
-          <span class="to">epoch 4.0</span>
+          <span>epoch {{ prev_epoch }}</span>
+          <span class="to">epoch {{ page.epoch }}</span>
         </div>
       </div>
 
@@ -450,7 +481,7 @@
         <div class="tile">
           <div class="l">Target Height</div>
           <div class="v" id="targetHeight"></div>
-          <div class="s">Epoch 4.0 start</div>
+          <div class="s">Epoch {{ page.epoch }} start</div>
         </div>
         <div class="tile">
           <div class="l">Avg Block Time</div>
@@ -472,16 +503,16 @@
           <span class="badge badge-ok"><span class="dot"></span>Activated</span>
           <span class="eyebrow" id="act_eyebrow"></span>
         </div>
-        <h1>Epoch 4.0 is live</h1>
+        <h1>Epoch {{ page.epoch }} is live</h1>
         <div class="substamp" id="act_stamp"></div>
 
         <div class="split">
           <div class="note">
-            The fork is behind us. Nodes still on a pre-4.0 release have stalled and
+            The fork is behind us. Nodes still on a pre-{{ page.epoch }} release have stalled and
             need to upgrade before they can follow the chain again.
           </div>
           <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/stacksgov/sips/blob/main/sips/sip-045/sip-045-pox-5-bitcoin-staking.md" rel="noreferrer">What Changed</a>
+            <a class="btn btn-primary" href="{{ page.sip_url }}" rel="noreferrer">What Changed</a>
             <a class="btn btn-secondary" href="https://explorer.hiro.so/" rel="noreferrer">Open Explorer</a>
           </div>
         </div>
@@ -500,7 +531,7 @@
         </div>
         <div class="tile">
           <div class="l">Previous Epoch</div>
-          <div class="v">3.4</div>
+          <div class="v">{{ prev_epoch }}</div>
           <div class="s" id="act_prev"></div>
         </div>
       </div>
@@ -532,11 +563,11 @@
   </main>
 
   <script>
-    const TARGET = 960230;   // epoch 4.0 activation height (bitcoin)
-    const ANCHOR = 943333;   // epoch 3.4 activation height — origin of the progress bar
+    const TARGET = {{ height }};   // epoch {{ page.epoch }} activation height (bitcoin)
+    const ANCHOR = {{ prev_height }};   // epoch {{ prev_epoch }} activation height — origin of the progress bar
     const API = "https://api.blockcypher.com/v1/btc/main";
     const POLL_MS = 300000;  // re-read the tip every 5 min; BlockCypher rate-limits anon callers
-    const CACHE_KEY = "wen40:last-read";
+    const CACHE_KEY = "when-activation:last-read";
 
     const el = (id) => document.getElementById(id);
     const nf = new Intl.NumberFormat("en-US");

@@ -1,0 +1,33 @@
+---
+layout: card
+title: Stacks epoch countdowns
+---
+{%- comment -%}
+  Every page in the epochs collection, newest (greatest height) first.
+  Heights are compared as numbers: each entry gets a zero-padded sort key, so
+  the order holds even if a height is quoted in front matter or the heights
+  differ in digit count.
+{%- endcomment -%}
+{%- assign keys = "" -%}
+{%- for e in site.epochs -%}
+  {%- assign key = e.height | plus: 0 | prepend: "000000000000" | slice: -12, 12 -%}
+  {%- assign keys = keys | append: key | append: ":" | append: forloop.index0 | append: "," -%}
+{%- endfor -%}
+{%- assign keys = keys | split: "," | sort | reverse -%}
+    <section>
+      <h1>Stacks epoch countdowns</h1>
+      <p>Every epoch activation, newest first.</p>
+    </section>
+
+    <section>
+      <ul class="rows">
+        {%- for key in keys %}
+        {%- assign i = key | split: ":" | last | plus: 0 %}
+        {%- assign e = site.epochs[i] %}
+        <li class="row">
+          <a class="name" href="..{{ e.url }}">Epoch {{ e.epoch }}</a>
+          <span class="meta mono">Bitcoin block {{ e.height }} · <a href="{{ e.sip_url }}">SIP-{{ e.sip_number }}</a></span>
+        </li>
+        {%- endfor %}
+      </ul>
+    </section>

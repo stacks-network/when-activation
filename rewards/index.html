@@ -1,0 +1,79 @@
+---
+layout: card
+title: When Rewards?
+uses_chain_data: true
+---
+    <section>
+      <h1>When Rewards?</h1>
+      <p>The current PoX reward cycle, and how long is left to stack for the next one.</p>
+    </section>
+
+    <section id="loading"><p>Reading the Bitcoin tip…</p></section>
+    <section id="error" hidden><p class="error">Failed to fetch blockchain data. Reload to try again.</p></section>
+
+    <section id="main" hidden>
+      <h2 id="left_label">Time left to stack</h2>
+      <div class="big" id="time_left"></div>
+      <p id="deadline"></p>
+    </section>
+
+    <section id="details" hidden>
+      <ul class="rows">
+        <li class="row"><span class="label">Current block</span><span class="value" id="height"></span></li>
+        <li class="row"><span class="label">Current cycle</span><span class="value" id="cycle_number"></span></li>
+        <li class="row"><span class="label">Next cycle begins paying rewards at block</span><span class="value" id="next_reward"></span></li>
+        <li class="row"><span class="label">Eligible stackers must lock before block</span><span class="value" id="next_prepare"></span></li>
+        <li class="row"><span class="label">Measured block time</span><span class="value" id="avg_block"></span></li>
+      </ul>
+    </section>
+
+  <script src="../assets/estimate.js"></script>
+  <script>
+    const START_HEIGHT = 666050;
+    const REWARD_CYCLE_LENGTH = 2100;
+    const PREPARE_PHASE_LENGTH = 100;
+
+    const el = (id) => document.getElementById(id);
+
+    async function main() {
+      try {
+        const tip = await BTC.getTip();
+        const height = tip.height;
+        const current_cycle = Math.floor((height - START_HEIGHT) / REWARD_CYCLE_LENGTH);
+        const next_cycle_start = (REWARD_CYCLE_LENGTH * (current_cycle + 1)) + START_HEIGHT;
+        const next_cycle_prep_start = next_cycle_start - PREPARE_PHASE_LENGTH;
+
+        el("height").textContent = BTC.int(height);
+        el("cycle_number").textContent = current_cycle;
+        el("next_reward").textContent = BTC.int(next_cycle_start);
+        el("next_prepare").textContent = BTC.int(next_cycle_prep_start);
+
+        // Time is estimated from how fast recent blocks actually arrived. Before
+        // the prepare phase the deadline is its first block; once it has begun,
+        // locking for the next cycle is closed and the countdown is to the cycle.
+        const in_prepare = height >= next_cycle_prep_start;
+        const est = await BTC.estimate(tip, in_prepare ? next_cycle_start : next_cycle_prep_start);
+        const left = Math.max(est.eta - Date.now(), 0);
+
+        el("time_left").textContent = `${BTC.hours(left)} hours`;
+        el("avg_block").textContent = (est.perBlockMs / 60000).toFixed(2) + " min";
+        if (in_prepare) {
+          el("left_label").textContent = "Next cycle starts in";
+          el("deadline").textContent =
+            `The prepare phase for cycle ${current_cycle + 1} has begun, so it is too late to stack for it. ` +
+            `It starts in ${BTC.int(est.remaining)} blocks, around ${BTC.when(est.eta)}.`;
+        } else {
+          el("deadline").textContent =
+            `You must stack within ${BTC.int(est.remaining)} blocks, by around ${BTC.when(est.eta)}.`;
+        }
+
+        el("loading").hidden = true;
+        el("main").hidden = false;
+        el("details").hidden = false;
+      } catch (e) {
+        el("loading").hidden = true;
+        el("error").hidden = false;
+      }
+    }
+    main();
+  </script>

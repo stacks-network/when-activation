@@ -1,1 +1,9 @@
 theme: jekyll-theme-minimal
+
+# One countdown page per file in _epochs/, rendered with _layouts/epoch.html
+# and published at /<file name>/ (for example /4.1/).
+collections:
+  epochs:
+    output: true
+    # :path, not :name. Jekyll slugifies :name, which turns 4.1 into 4-1.
+    permalink: /:path/
