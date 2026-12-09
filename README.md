@@ -9,25 +9,10 @@ reached from recent Bitcoin block times. Published at
 
 | Page | What it does |
 | --- | --- |
-| [Epoch countdowns](https://stacks-network.github.io/when-activation/epochs/) | Lists the countdown pages for epoch 4.0 and later, newest first: [4.1](https://stacks-network.github.io/when-activation/4.1/), [4.0](https://stacks-network.github.io/when-activation/4.0/). |
+| [Epoch countdowns](https://stacks-network.github.io/when-activation/epochs/) | Lists the countdown page for every epoch from 2.05 to [4.1](https://stacks-network.github.io/when-activation/4.1/), newest first. Each is served at `/<epoch>/`. |
 | [When Block?](https://stacks-network.github.io/when-activation/when-block/) | Estimates when any Bitcoin block height will arrive. Enter the height in the form, or pass it as `?block=<height>`. |
 | [block.html](https://stacks-network.github.io/when-activation/block.html?height=979500) | The same estimate without the form. The height is required, as `?height=<height>`. |
 | [When Rewards?](https://stacks-network.github.io/when-activation/) | The site root. Shows the current PoX reward cycle, the block where the next cycle starts, the block by which stackers must lock, and the hours left assuming 11-minute blocks. |
-
-## Earlier epochs
-
-These pages are hand-written, finished, and not generated from the layout:
-[3.4](https://stacks-network.github.io/when-activation/3.4/),
-[3.3](https://stacks-network.github.io/when-activation/3.3/),
-[3.2](https://stacks-network.github.io/when-activation/3.2/),
-[3.1](https://stacks-network.github.io/when-activation/3.1/),
-[3.0](https://stacks-network.github.io/when-activation/3.0/),
-[2.5](https://stacks-network.github.io/when-activation/2.5/),
-[2.4](https://stacks-network.github.io/when-activation/2.4/),
-[2.3](https://stacks-network.github.io/when-activation/2.3/),
-[2.2](https://stacks-network.github.io/when-activation/2.2/),
-[2.1](https://stacks-network.github.io/when-activation/2.1/),
-[2.0 stop](https://stacks-network.github.io/when-activation/2.0-stop/) (the 2.05 start, Bitcoin block 713,000).
 
 ## Adding an epoch
 
@@ -53,7 +38,9 @@ sip_url: https://github.com/stacksgov/sips/blob/main/sips/sip-046/sip-046-epoch-
 
 Nothing else needs editing. The previous epoch shown on the page, and the
 `/epochs/` list, are worked out from the heights of the files in `_epochs/`.
-The build fails if a required field is missing.
+The build fails if a required field is missing. Only the oldest entry,
+`_epochs/2.05.md`, names its predecessor by hand (`prev_epoch`, `prev_height`),
+because 2.0 has no page.
 
 ## Local preview
 
