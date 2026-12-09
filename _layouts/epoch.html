@@ -567,7 +567,7 @@
     const ANCHOR = {{ prev_height }};   // epoch {{ prev_epoch }} activation height — origin of the progress bar
     const API = "https://api.blockcypher.com/v1/btc/main";
     const POLL_MS = 300000;  // re-read the tip every 5 min; BlockCypher rate-limits anon callers
-    const CACHE_KEY = "wen40:last-read";
+    const CACHE_KEY = "when-activation:last-read";
 
     const el = (id) => document.getElementById(id);
     const nf = new Intl.NumberFormat("en-US");
